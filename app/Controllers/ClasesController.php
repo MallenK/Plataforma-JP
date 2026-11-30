@@ -298,6 +298,12 @@ class ClasesController extends BaseController
             'seriesRenewal'      => $seriesRenewal,
             'renewalDefaults'    => $renewalDefaults,
             'attachLimits'       => self::attachmentLimits(),  // TICKET-012: aviso previo de tamaño
+            // Clase en un día/hora cerrado (festivo): aviso para el equipo mientras no se haya dado.
+            'closedWarnings'     => $canManage && $session['status'] === 'scheduled' && empty($session['lista_pasada_at'])
+                ? (new \App\Services\ClosureService())->warningsFor([[
+                    'date' => $session['session_date'], 'start' => $session['start_time'], 'end' => $session['end_time'],
+                ]])
+                : [],
         ]);
     }
 
@@ -535,7 +541,7 @@ class ClasesController extends BaseController
             $result['count'] === 1 ? 'ha creado' : 'han creado',
             $result['count'],
             $result['count'] === 1 ? '' : 'es'
-        ));
+        ) . $this->closedSlotsNote((int) ($result['class_id'] ?? 0)));
         return redirect()->to('/clases/' . $result['id']);
     }
 
@@ -558,8 +564,19 @@ class ClasesController extends BaseController
             $result['count'] === 1 ? 'ha añadido' : 'han añadido',
             $result['count'],
             $result['count'] === 1 ? '' : 's'
-        ));
+        ) . $this->closedSlotsNote((int) ($result['class_id'] ?? 0)));
         return redirect()->to('/clases/' . $result['id']);
+    }
+
+    /** Coletilla del aviso cuando la serie tiene clases en días/horas cerrados (se crean igualmente). */
+    private function closedSlotsNote(int $classId): string
+    {
+        $n = (new \App\Services\ClosureService())->countSeriesInClosedSlots($classId);
+        return $n === 0 ? '' : sprintf(
+            ' Ojo: %d de las clases de esta serie %s en horario cerrado (en naranja en el calendario).',
+            $n,
+            $n === 1 ? 'cae' : 'caen'
+        );
     }
 
     public function cancel(int $id)

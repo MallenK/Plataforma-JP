@@ -221,6 +221,12 @@ $routes->get('clases/api/check-location', 'ClasesController::checkLocation', [
     'filter' => ['auth', 'role:superadmin,admin,staff,coach'],
 ]);
 
+// ── «Ya existe un perfil con estos datos» (aviso en vivo) ──
+// Alta de alumno y persona externa. Solo equipo; devuelve nombre y estado, nunca contactos.
+$routes->post('personas/coincidencias', 'ProfileMatchController::check', [
+    'filter' => ['auth', 'role:superadmin,admin,staff,coach'],
+]);
+
 // ── Crear ──────────────────────────────────────────────────
 $routes->get('clases/nueva', 'ClasesController::create', [
     'filter' => ['auth', 'role:superadmin,admin,staff,coach'],
@@ -418,6 +424,28 @@ $routes->post('clases/(:num)/jugadores/(:num)/devolver-bono', 'ClasesController:
 ]);
 $routes->post('clases/(:num)/jugadores/(:num)/cambiar-bono', 'ClasesController::changeBono/$1/$2', [
     'filter' => ['auth', 'role:superadmin,admin,coach'],
+]);
+
+// ── Días y horarios cerrados (festivos) ────────────────────
+// Ver: cualquier usuario (se pinta en el calendario). Comprobar al crear clase: quien
+// puede crear. Cerrar y reabrir: solo admin/superadmin. Un cierre avisa, no bloquea.
+$routes->get('clases/api/cierres', 'ClosuresController::index', [
+    'filter' => 'auth',
+]);
+$routes->get('clases/api/cierres/proximos', 'ClosuresController::upcoming', [
+    'filter' => ['auth', 'role:superadmin,admin'],
+]);
+$routes->get('clases/api/cierres/comprobar', 'ClosuresController::check', [
+    'filter' => ['auth', 'role:superadmin,admin,staff,coach'],
+]);
+$routes->get('clases/cierres/afectadas', 'ClosuresController::affected', [
+    'filter' => ['auth', 'role:superadmin,admin'],
+]);
+$routes->post('clases/cierres', 'ClosuresController::store', [
+    'filter' => ['auth', 'role:superadmin,admin'],
+]);
+$routes->post('clases/cierres/(:num)/reabrir', 'ClosuresController::reopen/$1', [
+    'filter' => ['auth', 'role:superadmin,admin'],
 ]);
 
 

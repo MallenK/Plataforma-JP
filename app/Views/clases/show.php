@@ -118,6 +118,17 @@ $statusHint   = [
     <div class="alert-jp error mb-3"><i class="bi bi-x-circle-fill me-2"></i><?= esc($flash) ?></div>
 <?php endif; ?>
 
+<?php if (!empty($closedWarnings)): ?>
+    <!-- Clase en día/hora cerrado (festivo): solo avisa, no se cancela sola -->
+    <div class="alert-jp mb-3" role="alert" style="background:#fff7ed;border:1px solid #fdba74;color:#9a3412">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <span><strong>Esta clase está en un horario cerrado</strong>: <?= esc(implode(' · ', array_map(
+            static fn(array $w) => $w['label'] . ($w['reason'] !== '' ? ' (' . $w['reason'] . ')' : ''),
+            $closedWarnings
+        ))) ?>. Sigue programada: muévela o cancélala si no se va a dar.</span>
+    </div>
+<?php endif; ?>
+
 <?php if ($myPlayer && !$canManage): ?>
     <?= view('clases/_mi_clase', [
         'session'       => $session,

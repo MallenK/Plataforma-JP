@@ -248,8 +248,8 @@ $dbQuick = [
 
         <div class="card-jp">
             <div class="card-jp-header">
-                <span class="card-jp-title"><i class="bi bi-calendar3 me-2" style="color:var(--accent)"></i>Calendario</span>
-                <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="card-jp-title" style="white-space:nowrap"><i class="bi bi-calendar3 me-2" style="color:var(--accent)"></i>Calendario</span>
+                <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
                     <div class="calendar-view-tabs">
                         <button class="calendar-view-tab active" onclick="DBCAL.switchView('month', this)">Mes</button>
                         <button class="calendar-view-tab" onclick="DBCAL.switchView('week', this)">Semana</button>
@@ -264,6 +264,9 @@ $dbQuick = [
                     <a href="<?= base_url('pasar-lista') ?>" class="btn-jp btn-jp-secondary btn-jp-sm">
                         <i class="bi bi-clipboard2-check-fill me-1"></i>Pasar lista
                     </a>
+                    <button type="button" class="btn-jp btn-jp-secondary btn-jp-sm" onclick="JPClosed.openManager()">
+                        <i class="bi bi-calendar-x-fill me-1"></i>Días cerrados
+                    </button>
                     <?php endif; ?>
                     <a href="<?= base_url('clases') ?>" class="btn-jp btn-jp-secondary btn-jp-sm">
                         <i class="bi bi-arrow-right me-1"></i>Ver todo
@@ -316,7 +319,7 @@ $dbQuick = [
                 <div class="cal-legend" aria-label="Leyenda de colores">
                     <span><i style="background:#3b82f6"></i>Asignada, sin pasar lista</span>
                     <span><i style="background:#10b981"></i>Lista pasada</span>
-                    <span><i style="background:#f59e0b"></i>Aviso (ausencia del alumno, sin entrenador)</span>
+                    <span><i style="background:#f59e0b"></i>Aviso (ausencia del alumno, sin entrenador, en horario cerrado)</span>
                     <span><i style="background:#ef4444"></i>Cancelada</span>
                 </div>
                 <?php endif; ?>
@@ -502,6 +505,9 @@ $dbQuick = [
 <!-- ── Modal unificado de creación (Dashboard) ────────────── -->
 <?php if ($dbCanManage): ?>
     <?= $this->include('clases/_modal_create') ?>
+<?php endif; ?>
+<?php if ($isAdmin): ?>
+    <?= $this->include('clases/_modal_closed_days') ?>
 <?php endif; ?>
 
 <?= $this->endSection() ?>
@@ -734,6 +740,7 @@ window.CalOverlap = (function () {
     };
 })();
 </script>
+<script src="<?= base_url('assets/js/closed-days.js') ?>?v=<?= (int) @filemtime(FCPATH . 'assets/js/closed-days.js') ?>"></script>
 <script>
 const DB_CSRF_NAME = '<?= csrf_token() ?>';
 const DB_CSRF_HASH = '<?= csrf_hash() ?>';
@@ -781,12 +788,14 @@ const DBCAL = {
             add(this.year, this.month);
         }
 
+        const closed = window.JPClosed ? JPClosed.load(months) : null;   // días cerrados (nunca falla)
         try {
             const lists = await Promise.all(months.map(x =>
                 fetch(`/clases/api/calendario?year=${x.y}&month=${x.m}&scope=${this.scope}`).then(r => r.json())));
             const seen = new Set();
             this.events = lists.flat().filter(e => !seen.has(e.id) && seen.add(e.id));
         } catch (e) { this.events = []; }
+        await closed;
         this.render();
         this.loadProximas();
     },
@@ -795,6 +804,7 @@ const DBCAL = {
         if (this.view === 'month') this.renderMonth();
         else if (this.view === 'week') this.renderWeek();
         else this.renderDay();
+        window.JPClosed && JPClosed.decorate(document.getElementById('db-cal-grid'));
     },
 
     switchView(v, btn) {
@@ -838,7 +848,7 @@ const DBCAL = {
             const ds = `${this.year}-${String(this.month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
             const isT = ds === todayStr;
             const evts = this.events.filter(e=>e.date===ds);
-            html += `<div class="cal-cell${isT?' today':''}${dbCanManage?' cal-can-create':''}" onclick="dbHandleClick(event,'${ds}')">`;
+            html += `<div class="cal-cell${isT?' today':''}${dbCanManage?' cal-can-create':''}" data-date="${ds}" onclick="dbHandleClick(event,'${ds}')">`;
             html += `<div class="cal-day-num">${day}</div>`;
             evts.slice(0,2).forEach(ev => {
                 const mainLabel = ev.player_label || ev.title;
@@ -876,7 +886,7 @@ const DBCAL = {
         html+='<div class="cal-week-head time-col"></div>';
         days.forEach((d,i)=>{
             const isT=dates[i]===todayStr;
-            html+=`<div class="cal-week-head${isT?' cal-wday-today':''}"><div class="cal-wday-name">${dn[i]}</div><div class="cal-wday-num">${d.getDate()}</div></div>`;
+            html+=`<div class="cal-week-head${isT?' cal-wday-today':''}" data-date="${dates[i]}"><div class="cal-wday-name">${dn[i]}</div><div class="cal-wday-num">${d.getDate()}</div></div>`;
         });
         // Eventos por columna-día: la capa se pinta UNA vez (en el primer
         // slot) y se posiciona en píxeles, así las clases que se solapan
@@ -886,7 +896,7 @@ const DBCAL = {
             html+=`<div class="cal-time-label">${String(h).padStart(2,'0')}:00</div>`;
             dates.forEach((ds,di)=>{
                 const anchor = h===HS;
-                html+=`<div class="cal-hour-slot${anchor?' cal-anchor':''}${dbCanManage?' cal-can-create':''}" onclick="dbHandleSlot(event,'${ds}',${h})">`;
+                html+=`<div class="cal-hour-slot${anchor?' cal-anchor':''}${dbCanManage?' cal-can-create':''}" data-date="${ds}" data-hour="${h}" onclick="dbHandleSlot(event,'${ds}',${h})">`;
                 // Semana: hasta 2 columnas legibles por cluster; más → "Ver todas".
                 if (anchor) html+=CalOverlap.dayLayerHtml(colEvts[di], ds, { slotH: SH, hourStart: HS, maxCols: 2 });
                 html+='</div>';
@@ -939,12 +949,12 @@ const DBCAL = {
 
         let html='<div class="cal-week-wrap"><div class="cal-day-grid">';
         html+=`<div class="cal-week-head time-col"></div>`;
-        html+=`<div class="cal-week-head${isToday?' cal-wday-today':''}"><div class="cal-wday-name">${dnames[d.getDay()].substring(0,3)}</div><div class="cal-wday-num">${d.getDate()}</div></div>`;
+        html+=`<div class="cal-week-head${isToday?' cal-wday-today':''}" data-date="${this.day}"><div class="cal-wday-name">${dnames[d.getDay()].substring(0,3)}</div><div class="cal-wday-num">${d.getDate()}</div></div>`;
 
         for(let h=HS;h<HE;h++){
             const anchor = h===HS;
             html+=`<div class="cal-time-label">${String(h).padStart(2,'0')}:00</div>`;
-            html+=`<div class="cal-hour-slot${anchor?' cal-anchor':''}${dbCanManage?' cal-can-create':''}" onclick="dbHandleSlot(event,'${this.day}',${h})">`;
+            html+=`<div class="cal-hour-slot${anchor?' cal-anchor':''}${dbCanManage?' cal-can-create':''}" data-date="${this.day}" data-hour="${h}" onclick="dbHandleSlot(event,'${this.day}',${h})">`;
             if (anchor) html+=CalOverlap.dayLayerHtml(dayEvts, this.day, { slotH: SH, hourStart: HS, maxCols: 6 });
             html+='</div>';
         }
@@ -986,6 +996,9 @@ if (dbCalScopeSelect) dbCalScopeSelect.value = DBCAL.scope;
 DBCAL.load();
 // Llega un aviso de clase o bono: el calendario y «Próximas clases» se actualizan solos.
 window.JPLive && JPLive.on(['class', 'bono'], () => DBCAL.load());
+<?php if ($isAdmin): ?>
+JPClosed.initManager({ csrfName: DB_CSRF_NAME, csrfHash: DB_CSRF_HASH, onChange: () => DBCAL.load() });
+<?php endif; ?>
 </script>
 <?php if ($dbCanManage): ?>
 <script src="<?= base_url('assets/js/cal-picker.js') ?>?v=<?= (int) @filemtime(FCPATH . 'assets/js/cal-picker.js') ?>"></script>

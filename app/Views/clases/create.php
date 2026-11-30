@@ -224,7 +224,7 @@ if ($isEdit && !empty($session['class_info']['recurrence_days'])) {
                             $exInitial = old('externo') && is_array(old('externo')) ? [old('externo')] : [];
                         }
                         ?>
-                        <div data-ex-root class="d-none" data-ex-prefix="externos" data-initial="<?= esc(json_encode(array_values($exInitial), JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), 'attr') ?>">
+                        <div data-ex-root class="d-none" data-ex-prefix="externos" data-match="externo" data-csrf-name="<?= csrf_token() ?>" data-csrf="<?= csrf_hash() ?>" data-initial="<?= esc(json_encode(array_values($exInitial), JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), 'attr') ?>">
                         <p style="font-size:12px;color:var(--text-muted);margin:0 0 10px">
                             Para personas que no son alumnas (prueba o clase suelta). Solo el nombre es obligatorio.
                             Rellena una persona y pulsa <b>Guardar persona</b>; repite para añadir más.
@@ -235,23 +235,24 @@ if ($isEdit && !empty($session['class_info']['recurrence_days'])) {
                         <div class="row g-2">
                             <div class="col-12 col-md-6">
                                 <label class="form-label" for="ex-first">Nombre <span style="color:var(--danger)">*</span></label>
-                                <input id="ex-first" type="text" data-ex="first_name" class="form-control-jp" maxlength="100">
+                                <input id="ex-first" type="text" data-ex="first_name" data-match-field="first_name" class="form-control-jp" maxlength="100">
                             </div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label" for="ex-last">Apellidos</label>
-                                <input id="ex-last" type="text" data-ex="last_name" class="form-control-jp" maxlength="100">
+                                <input id="ex-last" type="text" data-ex="last_name" data-match-field="last_name" class="form-control-jp" maxlength="100">
                             </div>
+                            <div class="col-12" data-match-panel></div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label" for="ex-birth">Fecha de nacimiento <span style="font-weight:400;color:var(--text-muted)">(opcional)</span></label>
-                                <input id="ex-birth" type="date" data-ex="birth_date" class="form-control-jp" max="<?= date('Y-m-d') ?>">
+                                <input id="ex-birth" type="date" data-ex="birth_date" data-match-field="birth_date" class="form-control-jp" max="<?= date('Y-m-d') ?>">
                             </div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label" for="ex-phone">Teléfono <span style="font-weight:400;color:var(--text-muted)">(opcional)</span></label>
-                                <input id="ex-phone" type="tel" data-ex="phone" class="form-control-jp" maxlength="30">
+                                <input id="ex-phone" type="tel" data-ex="phone" data-match-field="phone" class="form-control-jp" maxlength="30">
                             </div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label" for="ex-email">Email <span style="font-weight:400;color:var(--text-muted)">(opcional)</span></label>
-                                <input id="ex-email" type="email" data-ex="email" class="form-control-jp" maxlength="150">
+                                <input id="ex-email" type="email" data-ex="email" data-match-field="email" class="form-control-jp" maxlength="150">
                             </div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label" for="ex-gname">Madre / padre / tutor <span style="font-weight:400;color:var(--text-muted)">(si es menor)</span></label>
@@ -259,7 +260,7 @@ if ($isEdit && !empty($session['class_info']['recurrence_days'])) {
                             </div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label" for="ex-gphone">Teléfono del tutor</label>
-                                <input id="ex-gphone" type="tel" data-ex="guardian_phone" class="form-control-jp" maxlength="30">
+                                <input id="ex-gphone" type="tel" data-ex="guardian_phone" data-match-field="guardian_phone" class="form-control-jp" maxlength="30">
                             </div>
                             <div class="col-12">
                                 <label class="form-label" for="ex-notes">Notas</label>
@@ -516,6 +517,9 @@ if ($isEdit && !empty($session['class_info']['recurrence_days'])) {
         <!-- ── Caja de acciones: arriba a la derecha, 25 % de la fila de «Información de la clase» ── -->
         <aside class="cf-footer">
 
+            <!-- Aviso de día/hora cerrado (festivos): solo informa, se puede guardar igualmente -->
+            <div id="closed-warn" class="d-none mb-3"></div>
+
             <?php if (!$isEdit): ?>
             <!-- Cobertura de bono (TICKET-013): se rellena por JS al elegir alumnos + serie -->
             <div class="card-jp mb-3 d-none" id="bono-cov-card">
@@ -547,6 +551,7 @@ if ($isEdit && !empty($session['class_info']['recurrence_days'])) {
 <?= $this->section('scripts') ?>
 <script src="/assets/js/person-picker.js?v=<?= (int) @filemtime(FCPATH . 'assets/js/person-picker.js') ?>"></script>
 <script src="/assets/js/externos-list.js?v=<?= (int) @filemtime(FCPATH . 'assets/js/externos-list.js') ?>"></script>
+<script src="/assets/js/closed-days.js?v=<?= (int) @filemtime(FCPATH . 'assets/js/closed-days.js') ?>"></script>
 <?php if (!$isEdit): ?>
 <script src="/assets/js/bono-coverage.js?v=<?= (int) @filemtime(FCPATH . 'assets/js/bono-coverage.js') ?>"></script>
 <script src="/assets/js/series-builder.js?v=<?= (int) @filemtime(FCPATH . 'assets/js/series-builder.js') ?>"></script>
@@ -720,7 +725,7 @@ seriesBuilder = SeriesBuilder.attach({
     root:     document.getElementById('series-builder'),
     getDays:  recurDays,
     getTimes: recurTimes,
-    onChange: function () { if (bonoCov) bonoCov.refresh(); }
+    onChange: function () { if (bonoCov) bonoCov.refresh(); refreshClosedWarn(); }
 });
 bonoCov = BonoCoverage.attach({
     panel:     document.getElementById('bono-cov'),
@@ -758,8 +763,45 @@ document.getElementById('claseForm').addEventListener('change', function (e) {
 <?php endif; ?>
 function refreshBonoCov() { if (bonoCov) bonoCov.refresh(); }
 
+// ── Aviso de día/hora cerrado (festivos) ──────────────────────
+// Vale para crear y para editar. Solo avisa: se puede guardar igualmente.
+// `var` a propósito: SeriesBuilder puede llamar a refreshClosedWarn() antes de llegar aquí.
+var closedWarn = window.JPClosed ? JPClosed.watch({
+    panel: document.getElementById('closed-warn'),
+    verb:  <?= json_encode($isEdit ? 'guardar la clase' : 'crear la clase') ?>,
+    collect: function () {
+        const form = document.getElementById('claseForm');
+        const recurring = (form.querySelector('[name="type"]:checked')?.value || 'single') === 'recurring';
+        const scope = (recurring ? form.querySelector('#block-recurring') : form.querySelector('#block-single')) || form;
+        const val = n => scope.querySelector('[name="' + n + '"]')?.value || '';
+        const q = new URLSearchParams();
+        q.append('type', recurring ? 'recurring' : 'single');
+        q.append('start_time', val('start_time'));
+        q.append('end_time', val('end_time'));
+        if (recurring) {
+            const days = recurDays();
+            if (!seriesBuilder || !days.length || seriesBuilder.validate()) return null;
+            days.forEach(d => q.append('recurrence_days[]', d));
+            const fd = new FormData();
+            seriesBuilder.appendTo(fd);
+            fd.forEach((v, k) => q.append(k, v));
+        } else {
+            const date = val('session_date');
+            if (!date) return null;
+            q.append('session_date', date);
+        }
+        return q;
+    }
+}) : null;
+function refreshClosedWarn() { if (closedWarn) closedWarn.refresh(); }
+document.getElementById('claseForm').addEventListener('change', function (e) {
+    const n = e.target && e.target.name;
+    if (['session_date', 'start_time', 'end_time', 'recurrence_days[]', 'type'].includes(n)) setTimeout(refreshClosedWarn, 0);
+});
+
 // Init
 toggleType(document.querySelector('[name="type"]:checked')?.value || 'single');
+refreshClosedWarn();
 
 // ── Días de semana estilo toggle ──────────────────────────────
 document.querySelectorAll('.day-check').forEach(cb => {
