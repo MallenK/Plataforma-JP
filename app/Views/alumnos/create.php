@@ -24,7 +24,8 @@ $pageSubtitle = 'Crear cuenta y ficha del alumno';
     </a>
 </div>
 
-<form method="post" action="<?= base_url('alumnos/nuevo') ?>">
+<form method="post" action="<?= base_url('alumnos/nuevo') ?>"
+      data-match="alumno" data-csrf-name="<?= csrf_token() ?>" data-csrf="<?= csrf_hash() ?>">
     <?= csrf_field() ?>
 
     <div class="row g-3">
@@ -44,7 +45,7 @@ $pageSubtitle = 'Crear cuenta y ficha del alumno';
                         <div class="col-12 col-md-6">
                             <div class="form-group">
                                 <label class="form-label">Nombre completo <span style="color:var(--danger)">*</span></label>
-                                <input type="text" name="name" class="form-control-jp" required
+                                <input type="text" name="name" class="form-control-jp" required data-match-field="name" autocomplete="off"
                                     placeholder="Ej: Carlos Martínez"
                                     value="<?= esc(old('name')) ?>">
                             </div>
@@ -53,11 +54,14 @@ $pageSubtitle = 'Crear cuenta y ficha del alumno';
                         <div class="col-12 col-md-6">
                             <div class="form-group">
                                 <label class="form-label">Email <span style="color:var(--danger)">*</span></label>
-                                <input type="email" name="email" class="form-control-jp" required
+                                <input type="email" name="email" class="form-control-jp" required data-match-field="email" autocomplete="off"
                                     placeholder="alumno@ejemplo.com"
                                     value="<?= esc(old('email')) ?>">
                             </div>
                         </div>
+
+                        <!-- Aviso en vivo: ¿ya existe un perfil con estos datos? ¿está inactivo? -->
+                        <div class="col-12" data-match-panel></div>
 
                         <div class="col-12">
                             <div class="alert-jp" style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px 16px;font-size:13px;color:var(--text-muted)">
@@ -86,7 +90,7 @@ $pageSubtitle = 'Crear cuenta y ficha del alumno';
                         <div class="col-12 col-md-6">
                             <div class="form-group">
                                 <label class="form-label">Fecha de nacimiento</label>
-                                <input type="date" name="birth_date" class="form-control-jp"
+                                <input type="date" name="birth_date" class="form-control-jp" data-match-field="birth_date"
                                     value="<?= esc(old('birth_date')) ?>">
                             </div>
                         </div>

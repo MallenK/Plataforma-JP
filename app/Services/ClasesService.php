@@ -890,7 +890,14 @@ class ClasesService
 
         $alertData = $withAlerts ? $this->loadAlertData($ids) : [];
 
-        return array_map(function ($s) use ($coachMap, $playerNamesMap, $guestMap, $withAlerts, $alertData) {
+        // Días/horas cerrados (festivos): la clase que caiga ahí se avisa en naranja. Solo gestión.
+        $closedByDate = [];
+        if ($withAlerts && !empty($sessions)) {
+            $dates        = array_column($sessions, 'session_date');
+            $closedByDate = (new ClosureService($this->db))->byDate(min($dates), max($dates));
+        }
+
+        return array_map(function ($s) use ($coachMap, $playerNamesMap, $guestMap, $withAlerts, $alertData, $closedByDate) {
             $sid   = (int) $s['id'];
             $c     = $coachMap[$sid] ?? null;
             // Los externos se marcan «(ext.)» en la etiqueta: así se distinguen en TODOS los calendarios
@@ -910,6 +917,9 @@ class ClasesService
                 'list_taken'  => !empty($s['lista_pasada_at']),
                 'attendances' => $alertData[$sid]['attendances'] ?? [],
                 'absence_notice' => !empty($alertData[$sid]['absence_notice']),
+                'closed'      => ClosureService::warnReason(ClosureService::conflictsFor(
+                    $closedByDate, $s['session_date'], $s['start_time'], $s['end_time']
+                )),
             ]) : null;
 
             return [
@@ -3821,12 +3831,14 @@ class ClasesService
     /**
      * Calcula el nivel de alerta de una sesión (lógica pura, sin BD).
      *  - Naranja (aviso): el alumno avisó de que no asistirá, hay una ausencia
-     *    registrada (justificada o no) o la clase no tiene entrenador.
+     *    registrada (justificada o no), la clase no tiene entrenador o está en
+     *    un día/hora cerrado (festivo) y aún no se ha pasado lista.
      *  - Verde: lista pasada.
      *  - Azul: clase asignada y sin pasar lista (aunque ya haya terminado).
      *
      * @param array{status:string,date?:string,end_time?:?string,has_coach:bool,
-     *              list_taken:bool,attendances?:string[],absence_notice?:bool} $in
+     *              list_taken:bool,attendances?:string[],absence_notice?:bool,
+     *              closed?:?string} $in
      * @return array{level:string,reason:string}
      */
     public static function alertLevel(array $in): array
@@ -3840,6 +3852,11 @@ class ClasesService
 
         $listTaken = !empty($in['list_taken']) || $status === 'completed';
         $warn      = [];
+
+        // Horario cerrado: si la clase ya se dio (lista pasada), no queda nada que decidir.
+        if (!empty($in['closed']) && !$listTaken) {
+            $warn[] = (string) $in['closed'];
+        }
 
         // Aviso del alumno (formulario) o estado "Avisó ausencia" marcado por el
         // equipo: ambos cuentan igual, también antes de pasar lista.
