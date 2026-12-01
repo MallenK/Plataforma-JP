@@ -250,28 +250,29 @@ if ($bare && $cancelled) { return; }
             <summary class="btn-jp btn-jp-secondary btn-jp-sm" style="display:inline-flex;cursor:pointer">
                 <i class="bi bi-person-plus me-1"></i>Añadir persona externa
             </summary>
-            <form action="/clases/<?= $sid ?>/externos/add" method="POST" class="mt-3" autocomplete="off" data-guard>
+            <form action="/clases/<?= $sid ?>/externos/add" method="POST" class="mt-3" autocomplete="off" data-guard data-match="externo" data-csrf-name="<?= csrf_token() ?>" data-csrf="<?= csrf_hash() ?>">
                 <?= csrf_field() ?>
                 <div class="row g-2">
                     <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-first">Nombre *</label>
-                        <input id="ex-first" type="text" name="first_name" class="form-control-jp" maxlength="100" required data-guard-label="el nombre">
+                        <input id="ex-first" type="text" name="first_name" data-match-field="first_name" class="form-control-jp" maxlength="100" required data-guard-label="el nombre">
                     </div>
                     <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-last">Apellidos</label>
-                        <input id="ex-last" type="text" name="last_name" class="form-control-jp" maxlength="100">
+                        <input id="ex-last" type="text" name="last_name" data-match-field="last_name" class="form-control-jp" maxlength="100">
                     </div>
+                    <div class="col-12" data-match-panel></div>
                     <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-birth">Fecha de nacimiento <span style="font-weight:400;color:var(--text-muted)">(opcional)</span></label>
-                        <input id="ex-birth" type="date" name="birth_date" class="form-control-jp" max="<?= date('Y-m-d') ?>">
+                        <input id="ex-birth" type="date" name="birth_date" data-match-field="birth_date" class="form-control-jp" max="<?= date('Y-m-d') ?>">
                     </div>
                     <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-phone">Teléfono <span style="font-weight:400;color:var(--text-muted)">(opcional)</span></label>
-                        <input id="ex-phone" type="tel" name="phone" class="form-control-jp" maxlength="30">
+                        <input id="ex-phone" type="tel" name="phone" data-match-field="phone" class="form-control-jp" maxlength="30">
                     </div>
                     <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-email">Email <span style="font-weight:400;color:var(--text-muted)">(opcional)</span></label>
-                        <input id="ex-email" type="email" name="email" class="form-control-jp" maxlength="150">
+                        <input id="ex-email" type="email" name="email" data-match-field="email" class="form-control-jp" maxlength="150">
                     </div>
                     <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-gname">Madre / padre / tutor <span style="font-weight:400;color:var(--text-muted)">(si es menor)</span></label>
@@ -279,7 +280,7 @@ if ($bare && $cancelled) { return; }
                     </div>
                     <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-gphone">Teléfono del tutor</label>
-                        <input id="ex-gphone" type="tel" name="guardian_phone" class="form-control-jp" maxlength="30">
+                        <input id="ex-gphone" type="tel" name="guardian_phone" data-match-field="guardian_phone" class="form-control-jp" maxlength="30">
                     </div>
                     <div class="col-12">
                         <label class="form-label" for="ex-notes">Notas</label>

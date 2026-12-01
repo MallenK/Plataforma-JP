@@ -8,6 +8,9 @@
         <a href="/pasar-lista" class="btn-jp btn-jp-secondary">
             <i class="bi bi-clipboard2-check-fill me-1"></i>Pasar lista
         </a>
+        <button type="button" class="btn-jp btn-jp-secondary" onclick="JPClosed.openManager()">
+            <i class="bi bi-calendar-x-fill me-1"></i>Días cerrados
+        </button>
         <?php endif; ?>
         <?php if ($canManage): ?>
         <a href="/clases/nueva" class="btn-jp btn-jp-primary">
@@ -87,6 +90,9 @@
                 <span style="display:flex;align-items:center;gap:4px">
                     <span style="width:10px;height:10px;border-radius:50%;background:#10b981;display:inline-block"></span>Completada
                 </span>
+                <span style="display:flex;align-items:center;gap:4px">
+                    <span style="width:10px;height:10px;border-radius:3px;background:repeating-linear-gradient(135deg,#e2e8f0 0 2px,#94a3b8 2px 4px);display:inline-block"></span>Día cerrado
+                </span>
             </div>
             <!-- Vista tabs -->
             <div class="calendar-view-tabs">
@@ -163,7 +169,7 @@
         <div class="cal-legend" aria-label="Leyenda de colores">
             <span><i style="background:#3b82f6"></i>Asignada, sin pasar lista</span>
             <span><i style="background:#10b981"></i>Lista pasada</span>
-            <span><i style="background:#f59e0b"></i>Aviso (ausencia del alumno, sin entrenador)</span>
+            <span><i style="background:#f59e0b"></i>Aviso (ausencia del alumno, sin entrenador, en horario cerrado)</span>
             <span><i style="background:#ef4444"></i>Cancelada</span>
         </div>
         <?php endif; ?>
@@ -172,6 +178,9 @@
 
 <?php if ($canManage): ?>
     <?= $this->include('clases/_modal_create') ?>
+<?php endif; ?>
+<?php if ($isAdminRole ?? false): ?>
+    <?= $this->include('clases/_modal_closed_days') ?>
 <?php endif; ?>
 
 
@@ -518,6 +527,7 @@ window.CalOverlap = (function () {
 <script src="<?= base_url('assets/js/series-builder.js') ?>?v=<?= (int) @filemtime(FCPATH . 'assets/js/series-builder.js') ?>"></script>
 <script src="<?= base_url('assets/js/person-picker.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/person-picker.js') ?: time() ?>"></script>
 <script src="<?= base_url('assets/js/externos-list.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/externos-list.js') ?: time() ?>"></script>
+<script src="<?= base_url('assets/js/closed-days.js') ?>?v=<?= (int) @filemtime(FCPATH . 'assets/js/closed-days.js') ?>"></script>
 <script src="<?= base_url('assets/js/clase-modal.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/clase-modal.js') ?: time() ?>"></script>
 <script>
 const canManage = <?= $canManage ? 'true' : 'false' ?>;
@@ -571,12 +581,14 @@ const CAL = {
             add(this.year, this.month);
         }
 
+        const closed = window.JPClosed ? JPClosed.load(months) : null;   // días cerrados (nunca falla)
         try {
             const lists = await Promise.all(months.map(x =>
                 fetch(`/clases/api/calendario?year=${x.y}&month=${x.m}&scope=${this.scope}`).then(r => r.json())));
             const seen = new Set();
             this.events = lists.flat().filter(e => !seen.has(e.id) && seen.add(e.id));
         } catch (e) { this.events = []; }
+        await closed;
         this.render();
     },
 
@@ -584,6 +596,7 @@ const CAL = {
         if (this.view === 'month') this.renderMonth();
         else if (this.view === 'week') this.renderWeek();
         else this.renderDay();
+        window.JPClosed && JPClosed.decorate(document.getElementById('cal-grid'));
     },
 
     switchView(v, btn) {
@@ -721,7 +734,7 @@ const CAL = {
         html += '<div class="cal-week-head time-col"></div>';
         days.forEach((d, i) => {
             const isT = dates[i] === todayStr;
-            html += `<div class="cal-week-head${isT ? ' cal-wday-today' : ''}">
+            html += `<div class="cal-week-head${isT ? ' cal-wday-today' : ''}" data-date="${dates[i]}">
                         <div class="cal-wday-name">${dnames[i]}</div>
                         <div class="cal-wday-num">${d.getDate()}</div>
                      </div>`;
@@ -782,7 +795,7 @@ const CAL = {
         let html = '<div class="cal-week-wrap"><div class="cal-day-grid">';
 
         html += '<div class="cal-week-head time-col"></div>';
-        html += `<div class="cal-week-head${isToday ? ' cal-wday-today' : ''}">
+        html += `<div class="cal-week-head${isToday ? ' cal-wday-today' : ''}" data-date="${this.day}">
                     <div class="cal-wday-name">${dnames[d.getDay()].substring(0,3)}</div>
                     <div class="cal-wday-num">${d.getDate()}</div>
                  </div>`;
@@ -930,6 +943,9 @@ ClaseModal.init({
     csrfHash: CSRF_HASH,
     onCreated: () => CAL.load(),
 });
+<?php endif; ?>
+<?php if ($isAdminRole ?? false): ?>
+JPClosed.initManager({ csrfName: CSRF_NAME, csrfHash: CSRF_HASH, onChange: () => CAL.load() });
 <?php endif; ?>
 </script>
 <?= $this->endSection() ?>

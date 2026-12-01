@@ -86,28 +86,29 @@ try {
                 <?php if ($cmExterno): ?>
                 <!-- Datos de la persona externa: solo se envían en modo «Externo» -->
                 <div class="col-12 d-none" id="cm-ext-block">
-                    <div class="cm-ext-box" data-ex-root>
+                    <div class="cm-ext-box" data-ex-root data-match="externo" data-csrf-name="<?= csrf_token() ?>" data-csrf="<?= csrf_hash() ?>">
                         <div data-ex-list></div>
                         <div class="row g-2">
                             <div class="col-12 col-md-6">
                                 <label class="form-label" for="cm-ex-first">Nombre <span style="color:var(--danger)">*</span></label>
-                                <input type="text" id="cm-ex-first" data-ex="first_name" class="form-control-jp" maxlength="100">
+                                <input type="text" id="cm-ex-first" data-ex="first_name" data-match-field="first_name" class="form-control-jp" maxlength="100">
                             </div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label" for="cm-ex-last">Apellidos</label>
-                                <input type="text" id="cm-ex-last" data-ex="last_name" class="form-control-jp" maxlength="100">
+                                <input type="text" id="cm-ex-last" data-ex="last_name" data-match-field="last_name" class="form-control-jp" maxlength="100">
                             </div>
+                            <div class="col-12" data-match-panel></div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label" for="cm-ex-birth">Fecha de nacimiento <span style="font-weight:400;color:var(--text-muted)">(opcional)</span></label>
-                                <input type="date" id="cm-ex-birth" data-ex="birth_date" class="form-control-jp" max="<?= date('Y-m-d') ?>">
+                                <input type="date" id="cm-ex-birth" data-ex="birth_date" data-match-field="birth_date" class="form-control-jp" max="<?= date('Y-m-d') ?>">
                             </div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label" for="cm-ex-phone">Teléfono</label>
-                                <input type="tel" id="cm-ex-phone" data-ex="phone" class="form-control-jp" maxlength="30">
+                                <input type="tel" id="cm-ex-phone" data-ex="phone" data-match-field="phone" class="form-control-jp" maxlength="30">
                             </div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label" for="cm-ex-email">Email</label>
-                                <input type="email" id="cm-ex-email" data-ex="email" class="form-control-jp" maxlength="150">
+                                <input type="email" id="cm-ex-email" data-ex="email" data-match-field="email" class="form-control-jp" maxlength="150">
                             </div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label" for="cm-ex-gname">Madre / padre / tutor <span style="font-weight:400;color:var(--text-muted)">(si es menor)</span></label>
@@ -115,7 +116,7 @@ try {
                             </div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label" for="cm-ex-gphone">Teléfono del tutor</label>
-                                <input type="tel" id="cm-ex-gphone" data-ex="guardian_phone" class="form-control-jp" maxlength="30">
+                                <input type="tel" id="cm-ex-gphone" data-ex="guardian_phone" data-match-field="guardian_phone" class="form-control-jp" maxlength="30">
                             </div>
                             <?php if ($cmMoney): ?>
                             <div class="col-12 col-md-4">
@@ -242,6 +243,9 @@ try {
                 </div>
 
             </div>
+
+            <!-- Aviso de día/hora cerrado (festivos): solo informa, no bloquea -->
+            <div id="cm-closed-warn" class="d-none" style="margin-top:12px"></div>
 
             <!-- Aviso de bono (TICKET-013): solo informa, no bloquea -->
             <div id="cm-bono-cov" class="d-none" style="margin-top:12px"></div>

@@ -26,7 +26,10 @@
     let currentType = 'single';
     let cov = null; // BonoCoverage (TICKET-013)
 
-    function refreshCov() { if (cov) cov.refresh(); }
+    let closedWarn = null; // aviso de día/hora cerrado (JPClosed): solo avisa
+
+    // Todo lo que cambia la cobertura (fecha, hora, serie) cambia también el aviso de cerrado.
+    function refreshCov() { if (cov) cov.refresh(); if (closedWarn) closedWarn.refresh(); }
 
     let sb = null; // SeriesBuilder (primera clase, nº de clases, fecha límite, clase a clase)
     function curTimes() {
@@ -152,6 +155,32 @@
             $('cm-date').addEventListener('change', refreshCov);
         }
 
+        // Aviso de día/hora cerrado (festivos)
+        if (window.JPClosed && $('cm-closed-warn')) {
+            closedWarn = JPClosed.watch({
+                panel: $('cm-closed-warn'),
+                collect: function () {
+                    const q = new URLSearchParams();
+                    const t = curTimes();
+                    q.append('start_time', t.start);
+                    q.append('end_time', t.end);
+                    if (currentType === 'recurring') {
+                        if (!sb || sb.validate() || !selectedDays.size) return null;
+                        q.append('type', 'recurring');
+                        selectedDays.forEach(d => q.append('recurrence_days[]', d));
+                        const fd = new FormData();
+                        sb.appendTo(fd);
+                        fd.forEach((v, k) => q.append(k, v));
+                    } else {
+                        if (!$('cm-date').value) return null;
+                        q.append('type', 'single');
+                        q.append('session_date', $('cm-date').value);
+                    }
+                    return q;
+                }
+            });
+        }
+
         // Inicializar tipo
         setType('single');
     }
@@ -258,6 +287,7 @@
     function resetExterno() {
         const root = $('cm-ext-block')?.querySelector('[data-ex-root]');
         if (root && window.ExternosList) ExternosList.attach(root).reset();
+        window.JPMatch && JPMatch.refreshAll();
         setWho('reg');
     }
 
@@ -381,6 +411,7 @@
         }
 
         if (cov) cov.reset();
+        if (closedWarn) closedWarn.reset();
         if (sb) sb.reset(prefill.date || fmt(today), 4);
         setType('single');
         $('modalCreateClass').classList.remove('d-none');

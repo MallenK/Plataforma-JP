@@ -44,6 +44,8 @@
 <script src="<?= base_url('assets/js/loaders.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/loaders.js') ?: time() ?>"></script>
 <!-- Fechas siempre como DD/MM/AAAA (sustituye a los <input type="date"> del navegador) -->
 <script src="<?= base_url('assets/js/date-es.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/date-es.js') ?: time() ?>"></script>
+<!-- Aviso en vivo «ya existe un perfil con estos datos»: solo actúa donde haya [data-match] -->
+<script src="<?= base_url('assets/js/profile-match.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/profile-match.js') ?: time() ?>"></script>
 <!-- jQuery -->
 <script src="<?= base_url('assets/js/vendor/jquery.min.js') ?>"></script>
 <!-- DataTables (paginación en cliente) + vista lista/cuadrícula -->

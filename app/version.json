@@ -1,5 +1,10 @@
 [
     {
+        "version": "2.10.0",
+        "date": "2026-11-30 00:00:00",
+        "description": "Días cerrados: nuevo botón en el dashboard y en Clases para cerrar festivos y vacaciones (día completo, mañana, tarde u horas concretas, varios días a la vez) y reabrirlos. El calendario los muestra, también a los alumnos. Un cierre avisa pero no bloquea ni cancela: las clases que caen en un horario cerrado salen en naranja y al crear o editar una clase ahí se avisa. Alumnos y personas externas: al escribir sus datos se avisa al momento de si ya existe un perfil y de si el alumno está activo o inactivo."
+    },
+    {
         "version": "2.9.0",
         "date": "2026-11-27 00:00:00",
         "description": "Cuando un alumno deja un comentario en las observaciones de su perfil, ahora reciben aviso la administración y hasta dos entrenadores de sus próximas clases; el aviso lleva a la ficha del alumno. Mensajes: corregido que al enviar con Enter en Firefox saliera el aviso «Algo ha fallado» y se recargara la página sin enviar el mensaje."

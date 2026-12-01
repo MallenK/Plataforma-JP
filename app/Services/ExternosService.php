@@ -766,6 +766,23 @@ class ExternosService
     }
 
     /**
+     * Ficha que se REUTILIZARÍA si se guardara ahora a esta persona (o null). La misma regla que
+     * al guardar: la usa el aviso en vivo de «ya existe un perfil».
+     */
+    public function reusableGuestId(array $input): ?int
+    {
+        if (!$this->available()) {
+            return null;
+        }
+        [$clean] = self::validate($input);
+        if ($clean['first_name'] === '') {
+            return null;
+        }
+        $guest = $this->findExisting($clean);
+        return $guest ? (int) $guest['id'] : null;
+    }
+
+    /**
      * Misma persona = mismo nombre + mismo teléfono (o email). Así los hermanos que comparten
      * teléfono de la madre NO se mezclan.
      */
