@@ -59,12 +59,15 @@ final class NotificationEndpointsTest extends CIUnitTestCase
         $cases = [
             NotificationModel::SOURCE_CONVERSATION => '/mensajes?conv=9',
             NotificationModel::SOURCE_CLASS        => '/clases/9',
-            NotificationModel::SOURCE_BONO         => '/bonos/9',
+            NotificationModel::SOURCE_BONO         => '/perfil#mis-bonos', // la ficha del bono es solo admin
         ];
         foreach ($cases as $type => $suffix) {
             $id = $this->notification(['source_type' => $type, 'source_id' => 9], [2]);
             $this->assertStringEndsWith($suffix, $this->go(2, $id)->getHeaderLine('Location'), $type);
         }
+
+        $id = $this->notification(['source_type' => NotificationModel::SOURCE_BONO, 'source_id' => 9], [1]);
+        $this->assertStringEndsWith('/bonos/9', $this->go(1, $id, 'admin')->getHeaderLine('Location'), 'bono (admin)');
     }
 
     public function testNotificationWithoutSourceOpensItsDetail(): void
@@ -149,15 +152,19 @@ final class NotificationEndpointsTest extends CIUnitTestCase
 
     // ── Utilidades ───────────────────────────────────────────────────────
 
-    private function go(int $userId, int $notifId): \CodeIgniter\HTTP\ResponseInterface
+    private function go(int $userId, int $notifId, string $role = 'player'): \CodeIgniter\HTTP\ResponseInterface
     {
-        $ctrl = new class ($userId) extends NotificacionesController {
-            public function __construct(private int $fakeUserId)
+        $ctrl = new class ($userId, $role) extends NotificacionesController {
+            public function __construct(private int $fakeUserId, private string $fakeRole)
             {
             }
             protected function currentUserId(): ?int
             {
                 return $this->fakeUserId;
+            }
+            protected function currentRole(): ?string
+            {
+                return $this->fakeRole;
             }
         };
         $ctrl->initController($this->request('GET', []), service('response'), service('logger'));

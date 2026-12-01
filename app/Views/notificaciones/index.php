@@ -108,7 +108,7 @@ $sentNotifications = $sentNotifications ?? [];
                     </a>
                     <?php endif; ?>
 
-                    <?php if ($source = \App\Models\NotificationModel::sourceLink($n)): ?>
+                    <?php if ($source = \App\Models\NotificationModel::sourceLink($n, session('role'))): ?>
                     <a href="<?= base_url($source['path']) ?>"
                        class="notif-file-link notif-source-link" data-id="<?= $n['id'] ?>">
                         <i class="bi <?= $source['icon'] ?> me-1"></i><?= esc($source['label']) ?>

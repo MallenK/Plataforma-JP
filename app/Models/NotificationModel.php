@@ -85,13 +85,20 @@ class NotificationModel extends Model
      * Enlace al origen de una notificación (mismo destino que la campanita
      * en components/navbar.php), o null si no tiene.
      *
+     * $viewerRole es el rol de QUIEN abre el aviso: la ficha de un bono es solo de
+     * administración, así que el resto (también si no se sabe el rol) va a «Mis bonos».
+     *
      * @return array{path: string, label: string, icon: string}|null
      */
-    public static function sourceLink(array $notification): ?array
+    public static function sourceLink(array $notification, ?string $viewerRole = null): ?array
     {
         $id = (int) ($notification['source_id'] ?? 0);
         if ($id <= 0) {
             return null;
+        }
+
+        if (($notification['source_type'] ?? null) === self::SOURCE_BONO && !in_array($viewerRole, ['superadmin', 'admin'], true)) {
+            return ['path' => 'perfil#mis-bonos', 'label' => 'Ver mis bonos', 'icon' => 'bi-ticket-perforated'];
         }
 
         return match ($notification['source_type'] ?? null) {

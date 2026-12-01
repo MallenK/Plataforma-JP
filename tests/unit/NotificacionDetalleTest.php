@@ -45,7 +45,7 @@ final class NotificacionDetalleTest extends CIUnitTestCase
         $this->assertStringContainsString("base_url('notificaciones/' . (int) \$n['id'])", $center);
 
         $show = file_get_contents(APPPATH . 'Views/notificaciones/show.php');
-        $this->assertStringContainsString('NotificationModel::sourceLink($n)', $show);
+        $this->assertStringContainsString("NotificationModel::sourceLink(\$n, session('role'))", $show);
         $this->assertStringContainsString("base_url('notificaciones')", $show);
         $this->assertStringContainsString("/download')", $show);
         $this->assertStringContainsString("nl2br(esc(\$n['body']))", $show);
