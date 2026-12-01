@@ -5,7 +5,7 @@
 helper('avatar');
 
 $isGroup   = ($n['type'] ?? '') === 'group';
-$source    = \App\Models\NotificationModel::sourceLink($n);
+$source    = \App\Models\NotificationModel::sourceLink($n, session('role'));
 $ts        = strtotime((string) $n['created_at']);
 $fecha     = $ts ? date('d/m/Y', $ts) : '';
 $hora      = $ts ? date('H:i', $ts) : '';

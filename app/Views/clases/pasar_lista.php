@@ -14,7 +14,11 @@ $listaSaved = !empty($session['lista_pasada_at']);
 
 <div class="pl-wrap">
 
+    <?php if (in_array(session('role'), ['superadmin', 'admin'], true)): ?>
     <a href="/pasar-lista" class="pl-crumb"><i class="bi bi-arrow-left"></i>Pasar lista</a>
+    <?php else: // La lista semanal es solo de administración: el resto vuelve a la clase. ?>
+    <a href="/clases/<?= (int) $session['id'] ?>" class="pl-crumb"><i class="bi bi-arrow-left"></i>Volver a la clase</a>
+    <?php endif; ?>
 
     <?php if (session()->getFlashdata('success')): ?>
     <div class="alert-jp success mb-3"><i class="bi bi-check-circle-fill me-2"></i><?= esc(session()->getFlashdata('success')) ?></div>

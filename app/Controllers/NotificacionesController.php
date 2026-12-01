@@ -108,7 +108,7 @@ class NotificacionesController extends BaseController
             $this->notifModel->markRead($userId, $id);
         }
 
-        $link = \App\Models\NotificationModel::sourceLink($notif);
+        $link = \App\Models\NotificationModel::sourceLink($notif, $this->currentRole());
         return redirect()->to(base_url($link['path'] ?? 'notificaciones/' . $id));
     }
 

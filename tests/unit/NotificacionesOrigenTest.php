@@ -109,6 +109,6 @@ final class NotificacionesOrigenTest extends CIUnitTestCase
         $this->assertStringContainsString("BASE + 'notificaciones/' + id", $navbar);
 
         $center = file_get_contents(APPPATH . 'Views/notificaciones/index.php');
-        $this->assertStringContainsString('NotificationModel::sourceLink($n)', $center);
+        $this->assertStringContainsString("NotificationModel::sourceLink(\$n, session('role'))", $center);
     }
 }
